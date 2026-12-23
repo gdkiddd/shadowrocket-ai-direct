@@ -297,6 +297,8 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(self.route(ip=ip), '🐟 漏网之鱼')
 
     def test_config_structure(self):
+        first_line = self.text.splitlines()[0]
+        self.assertRegex(first_line, r'^# Shadowrocket AI Direct \| Version: v\d+\.\d+\.\d+ \| Updated: \d{4}-\d{2}-\d{2} \d{2}:\d{2} \+08:00$')
         self.assertEqual(re.findall(r'^\[([^]]+)\]', self.text, re.M),
                          ['General', 'Proxy Group', 'Rule', 'Host'])
         self.assertEqual(len(self.rules), len(set(self.rules)))
