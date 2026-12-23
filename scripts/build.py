@@ -125,19 +125,35 @@ AI_SETS = [('gpt.list', 'GPT'), ('claude.list', 'Claude'),
            ('gemini.list', 'Gemini'), ('xai.list', 'xai')]
 
 
-def rule_section():
+def inline_ai_rules(sets):
+    """Expand the AI sets into policy-carrying rules for kidstudio.conf."""
+    out = ['# 内联 AI 规则（GPT / Claude / Gemini / xai）。']
+    for name, policy in AI_SETS:
+        out += ['', f'# {policy} — inline copy of rulesets/{name}']
+        for entry in sets[name].splitlines():
+            if not entry or entry.startswith('#'):
+                continue
+            fields = entry.split(',')
+            if fields[-1] == 'no-resolve':
+                out.append(','.join(fields[:-1] + [policy, 'no-resolve']))
+            else:
+                out.append(','.join(fields + [policy]))
+    return out
+
+
+def rule_section(sets):
     rules = ['# Reject plaintext DNS that DNS interception did not capture.',
              'DST-PORT,53,REJECT', '',
              '# Local network and mDNS names bypass the tunnel.',
              'DOMAIN,localhost,DIRECT', 'DOMAIN-SUFFIX,local,DIRECT',
              'DOMAIN-SUFFIX,home.arpa,DIRECT']
     rules += ['IP-CIDR,' + s + ',DIRECT,no-resolve' for s in LAN_IPV4]
+    rules += [''] + body('rules/custom.list')
+    rules += [''] + inline_ai_rules(sets)
     rules += ['',
-              '# Remote rule sets: refreshed by the client without rewriting this file,',
-              '# so local proxy groups and hand-picked nodes survive rule updates.']
-    rules += [f'RULE-SET,{RAW}/{RULESET_DIR}/{name},{policy}'
-              for name, policy in AI_SETS]
-    rules += [f'RULE-SET,{RAW}/{RULESET_DIR}/hongkong.list,香港节点',
+              '# Bulk remote rule sets: refreshed by the client without rewriting this file,',
+              '# so local proxy groups and hand-picked nodes survive rule updates.',
+              f'RULE-SET,{RAW}/{RULESET_DIR}/hongkong.list,其他节点',
               f'RULE-SET,{RAW}/{RULESET_DIR}/direct-extra.list,DIRECT',
               f'DOMAIN-SET,{RAW}/{RULESET_DIR}/china-domains.list,DIRECT',
               f'RULE-SET,{RAW}/{RULESET_DIR}/china-ips.list,DIRECT',
@@ -147,9 +163,11 @@ def rule_section():
     return list(dict.fromkeys(rules))
 
 
-def build():
+def build(sets=None):
+    if sets is None:
+        sets = build_rulesets()
     out = [(ROOT / 'data/base.conf').read_text().rstrip(), '', '[Rule]']
-    out += rule_section()
+    out += rule_section(sets)
     out += ['', '[Host]',
             'localhost = 127.0.0.1',
             'localhost.weixin.qq.com = 127.0.0.1']
@@ -157,8 +175,9 @@ def build():
 
 
 def targets():
-    out = {ROOT / 'kidstudio.conf': build()}
-    for name, text in build_rulesets().items():
+    sets = build_rulesets()
+    out = {ROOT / 'kidstudio.conf': build(sets)}
+    for name, text in sets.items():
         out[ROOT / RULESET_DIR / name] = text
     return out
 

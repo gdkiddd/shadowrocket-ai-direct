@@ -1,0 +1,9 @@
+# Top-level custom routing overrides (policy column included, order preserved).
+# Keep skytigris.cn ahead of cn so it routes via PROXY instead of DIRECT.
+DOMAIN-SUFFIX,hf.co,DIRECT
+DOMAIN-SUFFIX,twimg.com,订阅套餐
+DOMAIN-SUFFIX,doubao.com,DIRECT
+DOMAIN-SUFFIX,coinmarketcap.com,PROXY
+DOMAIN-SUFFIX,kiddd.top,DIRECT
+DOMAIN-SUFFIX,skytigris.cn,PROXY
+DOMAIN-SUFFIX,cn,DIRECT

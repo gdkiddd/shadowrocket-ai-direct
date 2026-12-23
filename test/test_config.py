@@ -10,7 +10,8 @@ spec = importlib.util.spec_from_file_location('build', ROOT / 'scripts/build.py'
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
-POLICIES = ['GPT', 'Claude', 'Gemini', 'xai', 'DIRECT', 'REJECT', '🐟 漏网之鱼', '香港节点', '固定家宽']
+POLICIES = ['GPT', 'Claude', 'Gemini', 'xai', 'DIRECT', 'REJECT', 'PROXY',
+            '🐟 漏网之鱼', '订阅套餐', '其他节点', '固定家宽']
 LAN_IPV4 = ['10.0.0.0/8', '127.0.0.0/8', '169.254.0.0/16',
             '172.16.0.0/12', '192.168.0.0/16']
 AI_POLICIES = ['GPT', 'Claude', 'Gemini']
@@ -102,22 +103,13 @@ class ConfigTests(unittest.TestCase):
 
     def test_conf_is_thin(self):
         lines = self.text.splitlines()
-        self.assertLess(len(lines), 200, 'Config should stay a thin shell')
+        self.assertLess(len(lines), 300, 'Config should stay compact (bulk tables stay in rulesets/)')
         self.assertLess(len(self.text.encode()), 50 * 1024, 'Config should stay small')
-        # No bulk tables inline: the biggest rule class must be the LAN block.
-        inline_types = [r.split(',')[0] for r in self.rules]
-        self.assertLessEqual(inline_types.count('DOMAIN'), 1)
-        self.assertLessEqual(inline_types.count('DOMAIN-SUFFIX'), 2)
-        self.assertLessEqual(inline_types.count('IP-CIDR'), len(LAN_IPV4))
 
     def test_remote_rulesets_and_policies(self):
         raw = builder.RAW + '/rulesets/'
         expected = [
-            f'RULE-SET,{raw}gpt.list,GPT',
-            f'RULE-SET,{raw}claude.list,Claude',
-            f'RULE-SET,{raw}gemini.list,Gemini',
-            f'RULE-SET,{raw}xai.list,xai',
-            f'RULE-SET,{raw}hongkong.list,香港节点',
+            f'RULE-SET,{raw}hongkong.list,其他节点',
             f'RULE-SET,{raw}direct-extra.list,DIRECT',
             f'DOMAIN-SET,{raw}china-domains.list,DIRECT',
             f'RULE-SET,{raw}china-ips.list,DIRECT',
@@ -127,9 +119,22 @@ class ConfigTests(unittest.TestCase):
                 self.assertIn(line, self.rules)
         self.assertEqual([r for r in self.rules if r.split(',')[0] in
                           ('RULE-SET', 'DOMAIN-SET')], expected)
-        # Order: AI sets first (gpt keeps js.stripe.com), then hk, then direct bulk.
         order = [self.rules.index(line) for line in expected]
         self.assertEqual(order, sorted(order))
+        # AI and custom rules are inlined before hongkong.list.
+        hk = self.rules.index(expected[0])
+        for rule in ['DOMAIN-SUFFIX,hf.co,DIRECT',
+                     'DOMAIN-SUFFIX,twimg.com,订阅套餐',
+                     'DOMAIN-SUFFIX,skytigris.cn,PROXY',
+                     'DOMAIN-SUFFIX,cn,DIRECT',
+                     'DOMAIN,js.stripe.com,GPT',
+                     'DOMAIN-SUFFIX,claude.ai,Claude',
+                     'DOMAIN-SUFFIX,gemini.google.com,Gemini',
+                     'DOMAIN-SUFFIX,x.ai,xai',
+                     'DOMAIN-SUFFIX,grok.com,xai']:
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.rules)
+                self.assertLess(self.rules.index(rule), hk)
 
     def test_rulesets_are_policy_free(self):
         for name in ['gpt.list', 'claude.list', 'gemini.list', 'xai.list',
@@ -227,6 +232,15 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertEqual(self.route(host), '🐟 漏网之鱼')
 
+    def test_custom_top_rules(self):
+        self.assertEqual(self.route('hf.co'), 'DIRECT')
+        self.assertEqual(self.route('pbs.twimg.com'), '订阅套餐')
+        self.assertEqual(self.route('www.doubao.com'), 'DIRECT')
+        self.assertEqual(self.route('coinmarketcap.com'), 'PROXY')
+        self.assertEqual(self.route('kiddd.top'), 'DIRECT')
+        self.assertEqual(self.route('skytigris.cn'), 'PROXY')
+        self.assertEqual(self.route('example.cn'), 'DIRECT')
+
     def test_hongkong_routes(self):
         for host in ['www.binance.com', 'api.binance.com', 'stripe.com',
                      'api.stripe.com', 'tokenpocket.pro', 'www.tigerbrokers.com',
@@ -236,7 +250,7 @@ class ConfigTests(unittest.TestCase):
                      'wise.com', 'www.futunn.com', 'www.moomoo.com',
                      'www.longbridge.com', 'www.tradingview.com']:
             with self.subTest(host=host):
-                self.assertEqual(self.route(host), '香港节点')
+                self.assertEqual(self.route(host), '其他节点')
         # gpt runs first and pins the ChatGPT payment iframe explicitly.
         self.assertEqual(self.route('js.stripe.com'), 'GPT')
         # Domestic and catch-all policies are unaffected by the new set.
@@ -308,21 +322,22 @@ class ConfigTests(unittest.TestCase):
         for line in self.text.splitlines():
             if line.startswith(('dns-server =', 'fallback-dns-server =')):
                 self.assertTrue(all(u.strip().endswith('#proxy') for u in line.split(' = ')[1].split(',')))
-        self.assertIn('香港节点 = url-test,', self.text)
-        self.assertIn('policy-regex-filter=香港', self.text)
+        self.assertIn('订阅套餐 = url-test,', self.text)
+        self.assertIn('其他节点 = url-test,', self.text)
         self.assertIn('固定家宽 = url-test,', self.text)
         self.assertNotIn('policy-regex-filter=家宽|ISP|住宅', self.text)
-        # 固定家宽 must not carry any policy-regex-filter
-        m = re.search(r'^固定家宽 = (.+)$', self.text, re.M)
-        self.assertIsNotNone(m)
-        self.assertNotIn('policy-regex-filter', m.group(1))
+        # 固定家宽 and 其他节点 must not carry any policy-regex-filter
+        for g in ('固定家宽', '其他节点'):
+            m = re.search(rf'^{g} = (.+)$', self.text, re.M)
+            self.assertIsNotNone(m)
+            self.assertNotIn('policy-regex-filter', m.group(1))
         for group in AI_POLICIES:
             with self.subTest(group=group):
                 self.assertIn(f'{group} = fallback,固定家宽,REJECT', self.text)
                 self.assertIn('policy-select-name=固定家宽', self.text)
         self.assertNotIn('核心AI', self.text)
-        self.assertIn('xai = select,PROXY', self.text)
-        self.assertIn('🐟 漏网之鱼 = select,PROXY', self.text)
+        self.assertIn('xai = fallback,订阅套餐,', self.text)
+        self.assertIn('🐟 漏网之鱼 = select,其他节点', self.text)
         self.assertNotIn('美国VPS', self.text)
         self.assertNotIn('PROXY =', section(self.text, 'Proxy Group'))
         self.assertNotIn('家宽-NODE', self.text)
@@ -335,6 +350,8 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn('CF-TROJAN', self.text)
         self.assertNotIn('ZGO-LA-', self.text)
         self.assertNotIn('WEBSHARE', self.text)
+        self.assertNotIn('精靈學院', self.text)
+        self.assertNotIn('KYCLOUD', self.text)
 
     def test_public_artifact_has_no_credentials_or_personal_paths(self):
         artifacts = [self.text]

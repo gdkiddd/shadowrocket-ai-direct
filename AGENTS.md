@@ -8,7 +8,7 @@ Searchable Shadowrocket setup for routing core AI traffic (GPT, Claude, Gemini �
 
 The distribution is two-layer:
 
-- `kidstudio.conf` is the **only** `.conf` file in the repo root, and it is a **thin shell**: `[General]`, seven proxy groups, a short LAN/plain-DNS rule block, eight remote rule-set references, `GEOIP,CN`, `FINAL`. Keep it under ~50 KB / 200 lines.
+- `kidstudio.conf` is the **only** `.conf` file in the repo root: `[General]`, eight proxy groups (`订阅套餐`, `其他节点`, `固定家宽`, `GPT`, `Claude`, `Gemini`, `xai`, `🐟 漏网之鱼`), LAN/plain-DNS, top custom rules (`rules/custom.list`), inlined AI rules (`gpt`/`claude`/`gemini`/`xai`), four bulk remote rule-set references (`hongkong.list`, `direct-extra.list`, `china-domains.list`, `china-ips.list`), `GEOIP,CN`, `FINAL`. Keep it under ~50 KB / 300 lines.
 - `rulesets/*.list` carry the bulk data: `gpt.list`, `claude.list`, `gemini.list`, `xai.list`, `hongkong.list`, `direct-extra.list`, `china-domains.list` (DOMAIN-SET), `china-ips.list`.
 
 ## Local Shadowrocket config (maintainer's machine)
@@ -49,13 +49,14 @@ Domestic coverage is vendored, not linked upstream: ChinaMax domain suffixes (`d
 
 | Group | Expected shape |
 | --- | --- |
-| `香港节点` | `url-test` **with** `policy-regex-filter=香港` |
+| `订阅套餐` | `url-test` with `policy-regex-filter=^(?!.*(?i)(3X|4\.5X)).*$` (no private subscription names) |
+| `其他节点` | `url-test` **without** any `policy-regex-filter` or private subscription names |
 | `固定家宽` | `url-test` **without** any `policy-regex-filter` (user picks/家宽 nodes in the app) |
 | `GPT` | `fallback` → `固定家宽`, `REJECT` |
 | `Claude` | `fallback` → `固定家宽`, `REJECT` |
 | `Gemini` | `fallback` → `固定家宽`, `REJECT` |
-| `xai` | `select,PROXY` (Shadowrocket built-in `PROXY`) |
-| `🐟 漏网之鱼` | `select,PROXY` (Shadowrocket built-in `PROXY`) |
+| `xai` | `fallback` → `订阅套餐` |
+| `🐟 漏网之鱼` | `select,其他节点` |
 
 The three AI groups are intentionally split by model so a per-model egress can be picked later; today all three land on `固定家宽`.
 
@@ -65,7 +66,7 @@ Never reintroduce `美国VPS`, a custom `PROXY =` group, or private `*-NODE` pla
 
 - RULE-SET files list rules only (`DOMAIN,` / `DOMAIN-SUFFIX,` / `IP-CIDR,<cidr>,no-resolve`), **no policy column**; the policy lives in the config line that references the set.
 - DOMAIN-SET (`china-domains.list`) is a byte-identical copy of the vendored snapshot: `.example.com` = suffix, `example.com` = exact.
-- Rule order in `[Rule]`: `DST-PORT,53,REJECT` → LAN → `gpt.list`(GPT) → `claude.list`(Claude) → `gemini.list`(Gemini) → `xai.list`(xai) → `hongkong.list`(香港节点) → `direct-extra.list`(DIRECT) → `china-domains.list`(DIRECT) → `china-ips.list`(DIRECT) → `GEOIP,CN,DIRECT` → `FINAL,🐟 漏网之鱼`. `gpt` must stay ahead of `hongkong` so `DOMAIN,js.stripe.com` keeps routing to GPT. Do not use `DOMAIN-KEYWORD` in `hongkong.list`.
+- Rule order in `[Rule]`: `DST-PORT,53,REJECT` → LAN → `rules/custom.list` → inline AI (`GPT` → `Claude` → `Gemini` → `xai`) → `hongkong.list`(其他节点) → `direct-extra.list`(DIRECT) → `china-domains.list`(DIRECT) → `china-ips.list`(DIRECT) → `GEOIP,CN,DIRECT` → `FINAL,🐟 漏网之鱼`. `gpt` must stay ahead of `hongkong` so `DOMAIN,js.stripe.com` keeps routing to GPT. Do not use `DOMAIN-KEYWORD` in `hongkong.list`.
 - Dedupe with `dict.fromkeys`; canonicalize IPs with `ipaddress`.
 
 - `rules/hongkong.list` is the source for `rulesets/hongkong.list` (香港节点): exchanges, brokers, wallets, cross-border payments and market-data sites. Front it only with `DOMAIN-SUFFIX` entries; treat the listed domain facts as reviewed data — fix obvious syntax errors, do not rewrite domains without being asked.
