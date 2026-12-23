@@ -8,16 +8,26 @@ Searchable Shadowrocket setup for routing core AI traffic (GPT, Claude, Gemini �
 
 The distribution is two-layer:
 
-- `kidstudio.conf` (and the identical legacy alias `ai-direct.conf`) is a **thin shell**: `[General]`, seven proxy groups, a short LAN/plain-DNS rule block, eight remote rule-set references, `GEOIP,CN`, `FINAL`. Keep it under ~50 KB / 200 lines.
+- `kidstudio.conf` is the **only** `.conf` file in the repo root, and it is a **thin shell**: `[General]`, seven proxy groups, a short LAN/plain-DNS rule block, eight remote rule-set references, `GEOIP,CN`, `FINAL`. Keep it under ~50 KB / 200 lines.
 - `rulesets/*.list` carry the bulk data: `gpt.list`, `claude.list`, `gemini.list`, `xai.list`, `hongkong.list`, `direct-extra.list`, `china-domains.list` (DOMAIN-SET), `china-ips.list`.
-- `kidstudio.local.conf` / `ai-direct.local.conf` are **local-only** build outputs (gitignored): same shell, but the AI sets are inlined with their policy column so the model split can be tried before it is published. Never commit them, never reference them from the published config.
+
+## Local Shadowrocket config (maintainer's machine)
+
+When the user says **「改本地 Conf 文件」** (or asks to edit their local Shadowrocket config directly) in this project:
+
+- Edit the macOS Shadowrocket SQLite database directly:
+  - DB: `~/Library/Containers/E4D80D20-199F-4FCD-8745-EA0BC26D59A6/Data/Documents/Databases/kidstudio.db` (displayed as `kidstudio.conf` in Shadowrocket)
+  - Compiled rule cache: `~/Library/Group Containers/group.com.liguangming.Shadowrocket/kidstudio.db.rule`
+  - Active config preference: `~/Library/Group Containers/group.com.liguangming.Shadowrocket/Library/Preferences/group.com.liguangming.Shadowrocket.plist` (`group.com.liguangming.CurrentRuleFileName = kidstudio.db`)
+- Always back up `kidstudio.db` (e.g. `kidstudio.db.bak-YYYYMMDD-<tag>`) before writing, run `PRAGMA integrity_check` after writing, and remind the user to click「使用配置」in Shadowrocket to recompile.
+- Never copy private subscription names, node hostnames, IPs, or personal rules from `kidstudio.db` into this public Git repository.
 
 Domestic coverage is vendored, not linked upstream: ChinaMax domain suffixes (`data/china-domains.txt`) and ChinaIPs IPv4 ranges (`data/china-ips.txt`) are snapshots in this repo, compiled into **our own** `rulesets/` files. The config must only reference the rolling `raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/...` URLs — never upstream third-party rule sets, and never re-inline the bulk tables into the conf (that re-creates a 4.4 MB file whose update would flatten locally chosen nodes).
 
 ## Source of truth and publish path
 
-- Edit reviewable sources under `data/` and `rules/`, then run `python3 scripts/build.py`. It writes `kidstudio.conf`, `ai-direct.conf`, the eight files in `rulesets/`, and the gitignored `kidstudio.local.conf` / `ai-direct.local.conf`.
-- Never hand-edit `kidstudio.conf`, `ai-direct.conf`, or anything under `rulesets/`; they are generated. `--check` catches drift.
+- Edit reviewable sources under `data/` and `rules/`, then run `python3 scripts/build.py`. It writes `kidstudio.conf` and the eight files in `rulesets/`.
+- Never hand-edit `kidstudio.conf` or anything under `rulesets/`; they are generated. `--check` catches drift.
 - Validate with `python3 scripts/build.py --check` and `python3 -m unittest discover -s test -v`.
 - **Publish only via Git** (commit → `main`, optionally tag a Release). Rolling URLs:
 
@@ -62,7 +72,7 @@ Never reintroduce `美国VPS`, a custom `PROXY =` group, or private `*-NODE` pla
 
 ## Privacy hard rules
 
-- No personal subscription URLs, node hostnames, IPs, UUID/password, or NODE aliases in `kidstudio.conf` / `ai-direct.conf` / `rulesets/` / docs examples meant as paste-ready private configs.
+- No personal subscription URLs, node hostnames, IPs, UUID/password, or NODE aliases in `kidstudio.conf` / `rulesets/` / docs examples meant as paste-ready private configs.
 - Prefer generic wording in README/AGENTS; keep personal `kid.conf` / RESIP nodes out of this repo.
 
 ## Typical change flow

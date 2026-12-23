@@ -39,7 +39,7 @@ ChinaMax 是上游对大陆可直连站点的宽口径集合（约 11 万条域�
 
 `data/sources.json` 保存国内域名表、国内 IP 表的固定提交和 SHA-256（两者分别对应 `data/china-domains.txt`、`data/china-ips.txt` 的原始字节）。升级时先核对上游许可证及差异，更新本地快照和摘要，再运行构建与测试。不会定时自动抓取并发布未经审查的上游变化。`rules/direct.list` 只保留上游未覆盖或项目特别需要的直连例外（如国内 AI 与微软办公），与 ChinaMax 完全重复的后缀会被删除。
 
-`rules/gpt.list`、`rules/claude.list`、`rules/gemini.list`、`rules/xai.list`、`rules/hongkong.list`、`rules/direct.list`、`data/base.conf`、`data/*.txt` 是可审查源文件；`kidstudio.conf`、`ai-direct.conf` 与 `rulesets/*.list` 是构建产物；`kidstudio.local.conf` / `ai-direct.local.conf` 是本机试用产物（已 `.gitignore`，不发布）。维护记录以 Git 提交和 Release 为准。
+`rules/gpt.list`、`rules/claude.list`、`rules/gemini.list`、`rules/xai.list`、`rules/hongkong.list`、`rules/direct.list`、`data/base.conf`、`data/*.txt` 是可审查源文件；`kidstudio.conf` 与 `rulesets/*.list` 是构建产物。维护记录以 Git 提交和 Release 为准。
 
 客户端侧的更新边界：规则改动只影响 `rulesets/`，在 Shadowrocket 里对当前配置点「使用配置」/重新编译即可刷新规则集，本地手选的 `固定家宽` 节点与分组设置保留；点「更新配置」会整份覆盖 `kidstudio.conf`，把本地分组和节点选择一起压平，应避免。
 

@@ -3,7 +3,7 @@
 
 Sources of truth: data/base.conf, rules/*.list, data/china-domains.txt,
 data/china-ips.txt, data/openai-voice-cidrs.txt. Everything under rulesets/
-and both .conf files are generated; edit the sources instead.
+and kidstudio.conf are generated; edit the sources instead.
 """
 from pathlib import Path
 import argparse
@@ -125,41 +125,18 @@ AI_SETS = [('gpt.list', 'GPT'), ('claude.list', 'Claude'),
            ('gemini.list', 'Gemini'), ('xai.list', 'xai')]
 
 
-def inline_ai_rules(sets):
-    """Expand the AI sets into policy-carrying rules for the local-only conf.
-
-    The thin remote config keeps RULE-SET lines; this variant exists so the
-    config can be tried before the new sets are published to GitHub Raw.
-    """
-    out = ['# 本机内联 AI 规则（GPT / Claude / Gemini / xai），无需 GitHub Raw 也能分流。']
-    for name, policy in AI_SETS:
-        out += ['', f'# {policy} — inline copy of rulesets/{name}']
-        for entry in sets[name].splitlines():
-            if not entry or entry.startswith('#'):
-                continue
-            fields = entry.split(',')
-            if fields[-1] == 'no-resolve':
-                out.append(','.join(fields[:-1] + [policy, 'no-resolve']))
-            else:
-                out.append(','.join(fields + [policy]))
-    return out
-
-
-def rule_section(ai_inline=None):
+def rule_section():
     rules = ['# Reject plaintext DNS that DNS interception did not capture.',
              'DST-PORT,53,REJECT', '',
              '# Local network and mDNS names bypass the tunnel.',
              'DOMAIN,localhost,DIRECT', 'DOMAIN-SUFFIX,local,DIRECT',
              'DOMAIN-SUFFIX,home.arpa,DIRECT']
     rules += ['IP-CIDR,' + s + ',DIRECT,no-resolve' for s in LAN_IPV4]
-    if ai_inline is None:
-        rules += ['',
-                  '# Remote rule sets: refreshed by the client without rewriting this file,',
-                  '# so local proxy groups and hand-picked nodes survive rule updates.']
-        rules += [f'RULE-SET,{RAW}/{RULESET_DIR}/{name},{policy}'
-                  for name, policy in AI_SETS]
-    else:
-        rules += [''] + ai_inline + ['', '# 其余规则集仍从 GitHub Raw 拉取。']
+    rules += ['',
+              '# Remote rule sets: refreshed by the client without rewriting this file,',
+              '# so local proxy groups and hand-picked nodes survive rule updates.']
+    rules += [f'RULE-SET,{RAW}/{RULESET_DIR}/{name},{policy}'
+              for name, policy in AI_SETS]
     rules += [f'RULE-SET,{RAW}/{RULESET_DIR}/hongkong.list,香港节点',
               f'RULE-SET,{RAW}/{RULESET_DIR}/direct-extra.list,DIRECT',
               f'DOMAIN-SET,{RAW}/{RULESET_DIR}/china-domains.list,DIRECT',
@@ -170,44 +147,20 @@ def rule_section(ai_inline=None):
     return list(dict.fromkeys(rules))
 
 
-def build(ai_inline=None):
+def build():
     out = [(ROOT / 'data/base.conf').read_text().rstrip(), '', '[Rule]']
-    out += rule_section(ai_inline)
+    out += rule_section()
     out += ['', '[Host]',
             'localhost = 127.0.0.1',
             'localhost.weixin.qq.com = 127.0.0.1']
     return '\n'.join(out) + '\n'
 
 
-LOCAL_BANNER = [
-    '# 本机试用版（local-only）。勿提交、勿推送：这是未被发布的未来状态。',
-    '# 未上云前请对本文件「使用配置」；AI 规则已内联，香港/直连/国内规则集仍来自 GitHub Raw。',
-    '# 发布后请改用 kidstudio.conf（瘦配置 + 远程 RULE-SET）。',
-]
-
-
-def build_local():
-    """Same shell as the published config, but the three AI sets are inlined."""
-    text = build(inline_ai_rules(build_rulesets()))
-    return '\n'.join(LOCAL_BANNER + ['', text])
-
-
 def targets():
-    out = {ROOT / 'kidstudio.conf': build(),
-           ROOT / 'ai-direct.conf': build()}
+    out = {ROOT / 'kidstudio.conf': build()}
     for name, text in build_rulesets().items():
         out[ROOT / RULESET_DIR / name] = text
     return out
-
-
-def local_targets():
-    text = build_local()
-    return {ROOT / 'kidstudio.local.conf': text,
-            ROOT / 'ai-direct.local.conf': text}
-
-
-def local_path():
-    return ROOT / 'kidstudio.local.conf'
 
 
 if __name__ == '__main__':
@@ -222,12 +175,8 @@ if __name__ == '__main__':
         print(f'All {len(outputs)} generated files match sources')
     else:
         (ROOT / RULESET_DIR).mkdir(exist_ok=True)
-        outputs.update(local_targets())
         for path, text in outputs.items():
             path.write_text(text)
         conf = outputs[ROOT / 'kidstudio.conf']
-        local = outputs[ROOT / 'kidstudio.local.conf']
         print(f'Built {len(outputs)} files; kidstudio.conf: '
               f'{len(conf.splitlines())} lines, {len(conf.encode())} bytes')
-        print(f'Local trial conf: {local_path()} '
-              f'({len(local.splitlines())} lines, {len(local.encode())} bytes)')

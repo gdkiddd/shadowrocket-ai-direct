@@ -25,8 +25,6 @@ https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/c
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/china-ips.list     # RULE-SET → DIRECT
 ```
 
-旧版 `ai-direct.conf` URL 保留为同内容兼容入口；新导入统一使用 `kidstudio.conf`。
-
 首次使用建议先阅读本页，再从 [Releases](https://github.com/gdkiddd/shadowrocket-ai-direct/releases) 获取固定版本。GitHub Raw 不可达时，可以在已具备可用代理的环境下载，或在 Releases 下载后通过系统分享菜单导入；不需要使用不明镜像。
 
 | 流量 | 策略 |
@@ -77,7 +75,7 @@ RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/r
 
 1. **备份原配置。** 在 Shadowrocket 中保留旧文件。新配置有问题时直接切回旧文件，不要删除原订阅。
 2. **准备节点（不要把真实订阅节点写进开源配置）。** 先导入你自己的节点订阅。`固定家宽` 无正则筛选，在分组里自行选定稳定住宅/家宽出口（TCP；语音还需 UDP）。`香港节点` 仍用正则「香港」选取。订阅刷新可能重置名称，优先用本地副本。
-3. **导入配置 URL。** 底部“配置”→ 右上角“＋”→ 填入上面的 Raw 地址并下载；点击下载后的 `kidstudio.conf` →“使用配置”。首次编译会同时拉取七个规则集，需要能访问 GitHub Raw。不要把配置 URL 填进首页的节点订阅栏。若这批规则还没发布到 `main`，改用构建出的 `kidstudio.local.conf`（AI 规则已内联，见下文「本机试用」）。
+3. **导入配置 URL。** 底部“配置”→ 右上角“＋”→ 填入上面的 Raw 地址并下载；点击下载后的 `kidstudio.conf` →“使用配置”。首次编译会同时拉取八个规则集，需要能访问 GitHub Raw。不要把配置 URL 填进首页的节点订阅栏。
 4. **选择分组。** 在 `固定家宽` 中选定家宽节点，确认 `GPT` / `Claude` / `Gemini` 三个分组都指向 `固定家宽`；`🐟 漏网之鱼` 指向内置 `PROXY`。若想以后更新规则时不覆盖这些选择，按上一节关闭整文件更新、只用「使用配置」刷新规则集。
 5. **全局路由选“配置”。** 首页默认节点选一个有效日常代理（内置 `PROXY` 会用它）；带 `#proxy` 的 DNS 使用代理解析路径，不能仅凭分组名称断言它一定跟随 AI 分组。
 6. **开启 UDP 规则转发。** “设置”→“UDP”→“启用转发”打开，允许端口留空。关闭它会让 UDP 绕过配置直连。这是每台设备的应用设置，导入 `.conf` 不会自动开启。
@@ -191,9 +189,6 @@ RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/r
 
 ```text
 kidstudio.conf                瘦主配置（设置 + 分组 + 远程规则集引用，约 3 KB）
-ai-direct.conf                同内容兼容别名
-kidstudio.local.conf          本机试用配置（构建产物，.gitignore；AI 规则内联，勿推送）
-ai-direct.local.conf          同上的兼容别名
 rulesets/gpt.list             GPT 规则集（RULE-SET，无策略名）
 rulesets/claude.list          Claude 规则集（RULE-SET，无策略名）
 rulesets/gemini.list          Gemini 规则集（RULE-SET，无策略名）
@@ -224,17 +219,7 @@ python3 scripts/build.py --check
 python3 -m unittest discover -s test -v
 ```
 
-修改源文件后重新生成主配置与 `rulesets/`，两者都要提交：规则集是发布产物，不只是中间文件。`--check` 会同时校验主配置、兼容别名和七个规则集；`kidstudio.local.conf` / `ai-direct.local.conf` 属于本机试用产物，已被 `.gitignore` 忽略，不要提交或推送。CI 只做静态回归，不连接真实节点，也不等于 iOS/macOS 实机验收。首个公开模板未替换任何现有设备的配置；使用者需要按上面的步骤完成自己网络环境的验收。
-
-### 本机试用（尚未发布时）
-
-三个 AI 规则集还没有推到 `main` 时，远程 `RULE-SET` 会 404，此时用构建出的本机配置：
-
-```bash
-python3 scripts/build.py     # 同时写出 kidstudio.conf 与 kidstudio.local.conf
-```
-
-`kidstudio.local.conf` 与瘦配置唯一区别是把 GPT / Claude / Gemini 三组规则**内联**进 `[Rule]`（带策略列），香港、直连例外与国内两张表仍走远程 `RULE-SET`。把它导入 Shadowrocket 后点「使用配置」即可验证分流；它不会自动更新，也不要提交到仓库。发布后请回到 `kidstudio.conf`。
+修改源文件后重新生成主配置与 `rulesets/`，两者都要提交：规则集是发布产物，不只是中间文件。`--check` 会同时校验 `kidstudio.conf` 和八个规则集。CI 只做静态回归，不连接真实节点，也不等于 iOS/macOS 实机验收。首个公开模板未替换任何现有设备的配置；使用者需要按上面的步骤完成自己网络环境的验收。
 
 提交 Issue 时只提供公开域名、脱敏的规则命中结果、系统/客户端版本和复现步骤。不要上传个人配置、订阅链接、凭证或原始流量。来源、固定版本和许可证详见 [SOURCES.md](SOURCES.md)。
 

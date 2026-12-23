@@ -13,7 +13,6 @@ spec.loader.exec_module(builder)
 POLICIES = ['GPT', 'Claude', 'Gemini', 'xai', 'DIRECT', 'REJECT', '🐟 漏网之鱼', '香港节点', '固定家宽']
 LAN_IPV4 = ['10.0.0.0/8', '127.0.0.0/8', '169.254.0.0/16',
             '172.16.0.0/12', '192.168.0.0/16']
-LOCAL_CONF = ROOT / 'kidstudio.local.conf'
 AI_POLICIES = ['GPT', 'Claude', 'Gemini']
 
 
@@ -93,15 +92,13 @@ class ConfigTests(unittest.TestCase):
 
     def test_reproducible(self):
         self.assertEqual(self.text, builder.build())
-        self.assertEqual(self.text, (ROOT / 'ai-direct.conf').read_text())
+        self.assertEqual([p.name for p in ROOT.glob('*.conf')], ['kidstudio.conf'])
         generated = builder.build_rulesets()
         self.assertEqual(sorted(generated), sorted(
             p.name for p in (ROOT / 'rulesets').glob('*.list')))
         for name, text in generated.items():
             with self.subTest(ruleset=name):
                 self.assertEqual(text, (ROOT / 'rulesets' / name).read_text())
-        if LOCAL_CONF.exists():
-            self.assertEqual(LOCAL_CONF.read_text(), builder.build_local())
 
     def test_conf_is_thin(self):
         lines = self.text.splitlines()
@@ -340,7 +337,7 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn('WEBSHARE', self.text)
 
     def test_public_artifact_has_no_credentials_or_personal_paths(self):
-        artifacts = [self.text, (ROOT / 'ai-direct.conf').read_text()]
+        artifacts = [self.text]
         artifacts += [p.read_text() for p in (ROOT / 'rulesets').glob('*.list')]
         for text in artifacts:
             self.assertNotRegex(text, r'(?im)^(?:password|token|secret|ca-p12|ca-passphrase)\s*=')
@@ -359,65 +356,6 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(snapshot=key):
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(),
                                  info[key]['sha256'])
-
-
-@unittest.skipUnless(LOCAL_CONF.exists(), 'kidstudio.local.conf is local-only')
-class LocalConfTests(unittest.TestCase):
-    """The local trial config inlines the three AI sets so it works before publish."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.text = LOCAL_CONF.read_text()
-        cls.rules = [l for l in section(cls.text, 'Rule').splitlines()
-                     if l and not l.startswith('#')]
-
-    def test_banner_and_structure(self):
-        self.assertIn('本机试用', self.text)
-        self.assertIn('勿推送', self.text)
-        self.assertEqual(re.findall(r'^\[([^]]+)\]', self.text, re.M),
-                         ['General', 'Proxy Group', 'Rule', 'Host'])
-        self.assertEqual(len(self.rules), len(set(self.rules)))
-
-    def test_ai_rules_are_inline(self):
-        for rule in ['DOMAIN,js.stripe.com,GPT',
-                     'DOMAIN-SUFFIX,chatgpt.com,GPT',
-                     'DOMAIN-SUFFIX,oaiusercontent.com,GPT',
-                     'DOMAIN-SUFFIX,claude.ai,Claude',
-                     'DOMAIN-SUFFIX,anthropic.com,Claude',
-                     'DOMAIN-SUFFIX,gemini.google.com,Gemini',
-                     'DOMAIN-SUFFIX,notebooklm.google.com,Gemini',
-                     'DOMAIN-SUFFIX,x.ai,xai',
-                     'DOMAIN-SUFFIX,grok.com,xai',
-                     'DOMAIN,grok.x.com,xai']:
-            with self.subTest(rule=rule):
-                self.assertIn(rule, self.rules)
-        voice = builder.cidrs('data/openai-voice-cidrs.txt')[0]
-        self.assertIn(f'IP-CIDR,{voice},GPT,no-resolve', self.rules)
-
-    def test_no_remote_ai_sets_but_other_sets_kept(self):
-        sets = [r for r in self.rules if r.split(',')[0] in ('RULE-SET', 'DOMAIN-SET')]
-        self.assertFalse([s for s in sets if re.search(r'/(gpt|claude|gemini|xai|core-ai)\.list,', s)])
-        for name in ['hongkong.list', 'direct-extra.list', 'china-domains.list', 'china-ips.list']:
-            with self.subTest(ruleset=name):
-                self.assertTrue([s for s in sets if name in s])
-        self.assertNotIn('核心AI', self.text)
-
-    def test_ai_inline_precedes_hongkong(self):
-        hk = next(i for i, r in enumerate(self.rules) if 'hongkong.list' in r)
-        for i, rule in enumerate(self.rules):
-            if rule.endswith(('GPT', 'Claude', 'Gemini', 'xai')):
-                self.assertLess(i, hk, rule)
-
-    def test_policies_are_declared(self):
-        groups = section(self.text, 'Proxy Group')
-        for group in AI_POLICIES:
-            self.assertIn(f'{group} = fallback,固定家宽,REJECT', groups)
-        self.assertIn('xai = select,PROXY', groups)
-        for line in self.rules[:-1]:
-            fields = line.split(',')
-            if fields[0] in ('DOMAIN', 'DOMAIN-SUFFIX', 'IP-CIDR'):
-                self.assertIn(fields[-2] if fields[-1] == 'no-resolve' else fields[-1],
-                              POLICIES)
 
 
 if __name__ == '__main__':
