@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location('build', ROOT / 'scripts/build.py'
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
-POLICIES = ['GPT', 'Claude', 'Gemini', 'DIRECT', 'REJECT', '🐟 漏网之鱼', '香港节点', '固定家宽']
+POLICIES = ['GPT', 'Claude', 'Gemini', 'xai', 'DIRECT', 'REJECT', '🐟 漏网之鱼', '香港节点', '固定家宽']
 LAN_IPV4 = ['10.0.0.0/8', '127.0.0.0/8', '169.254.0.0/16',
             '172.16.0.0/12', '192.168.0.0/16']
 LOCAL_CONF = ROOT / 'kidstudio.local.conf'
@@ -119,6 +119,7 @@ class ConfigTests(unittest.TestCase):
             f'RULE-SET,{raw}gpt.list,GPT',
             f'RULE-SET,{raw}claude.list,Claude',
             f'RULE-SET,{raw}gemini.list,Gemini',
+            f'RULE-SET,{raw}xai.list,xai',
             f'RULE-SET,{raw}hongkong.list,香港节点',
             f'RULE-SET,{raw}direct-extra.list,DIRECT',
             f'DOMAIN-SET,{raw}china-domains.list,DIRECT',
@@ -134,8 +135,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
 
     def test_rulesets_are_policy_free(self):
-        for name in ['gpt.list', 'claude.list', 'gemini.list', 'hongkong.list',
-                     'direct-extra.list', 'china-ips.list']:
+        for name in ['gpt.list', 'claude.list', 'gemini.list', 'xai.list',
+                     'hongkong.list', 'direct-extra.list', 'china-ips.list']:
             with self.subTest(ruleset=name):
                 entries = [l for l in (ROOT / 'rulesets' / name).read_text().splitlines()
                            if l and not l.startswith('#')]
@@ -202,6 +203,17 @@ class ConfigTests(unittest.TestCase):
                      'jules.google']:
             with self.subTest(host=host):
                 self.assertEqual(self.route(host), 'Gemini')
+
+    def test_xai_before_direct(self):
+        for host in ['x.ai', 'api.x.ai', 'accounts.x.ai', 'auth.x.ai',
+                     'console.x.ai', 'docs.x.ai', 'grok.x.ai',
+                     'grok.com', 'cli-chat-proxy.grok.com', 'code.grok.com',
+                     'computer-hub.grok.com', 'docs.grok.com', 'grok.x.com']:
+            with self.subTest(host=host):
+                self.assertEqual(self.route(host), 'xai')
+        for host in ['x.com', 'api.x.com', 'grok.com.example.org', 'x.ai.example.org']:
+            with self.subTest(host=host):
+                self.assertEqual(self.route(host), '🐟 漏网之鱼')
 
 
     def test_apple_direct(self):
@@ -312,6 +324,7 @@ class ConfigTests(unittest.TestCase):
                 self.assertIn(f'{group} = fallback,固定家宽,REJECT', self.text)
                 self.assertIn('policy-select-name=固定家宽', self.text)
         self.assertNotIn('核心AI', self.text)
+        self.assertIn('xai = select,PROXY', self.text)
         self.assertIn('🐟 漏网之鱼 = select,PROXY', self.text)
         self.assertNotIn('美国VPS', self.text)
         self.assertNotIn('PROXY =', section(self.text, 'Proxy Group'))
@@ -372,7 +385,10 @@ class LocalConfTests(unittest.TestCase):
                      'DOMAIN-SUFFIX,claude.ai,Claude',
                      'DOMAIN-SUFFIX,anthropic.com,Claude',
                      'DOMAIN-SUFFIX,gemini.google.com,Gemini',
-                     'DOMAIN-SUFFIX,notebooklm.google.com,Gemini']:
+                     'DOMAIN-SUFFIX,notebooklm.google.com,Gemini',
+                     'DOMAIN-SUFFIX,x.ai,xai',
+                     'DOMAIN-SUFFIX,grok.com,xai',
+                     'DOMAIN,grok.x.com,xai']:
             with self.subTest(rule=rule):
                 self.assertIn(rule, self.rules)
         voice = builder.cidrs('data/openai-voice-cidrs.txt')[0]
@@ -380,7 +396,7 @@ class LocalConfTests(unittest.TestCase):
 
     def test_no_remote_ai_sets_but_other_sets_kept(self):
         sets = [r for r in self.rules if r.split(',')[0] in ('RULE-SET', 'DOMAIN-SET')]
-        self.assertFalse([s for s in sets if re.search(r'/(gpt|claude|gemini|core-ai)\.list,', s)])
+        self.assertFalse([s for s in sets if re.search(r'/(gpt|claude|gemini|xai|core-ai)\.list,', s)])
         for name in ['hongkong.list', 'direct-extra.list', 'china-domains.list', 'china-ips.list']:
             with self.subTest(ruleset=name):
                 self.assertTrue([s for s in sets if name in s])
@@ -389,13 +405,14 @@ class LocalConfTests(unittest.TestCase):
     def test_ai_inline_precedes_hongkong(self):
         hk = next(i for i, r in enumerate(self.rules) if 'hongkong.list' in r)
         for i, rule in enumerate(self.rules):
-            if rule.endswith(('GPT', 'Claude', 'Gemini')):
+            if rule.endswith(('GPT', 'Claude', 'Gemini', 'xai')):
                 self.assertLess(i, hk, rule)
 
     def test_policies_are_declared(self):
         groups = section(self.text, 'Proxy Group')
         for group in AI_POLICIES:
             self.assertIn(f'{group} = fallback,固定家宽,REJECT', groups)
+        self.assertIn('xai = select,PROXY', groups)
         for line in self.rules[:-1]:
             fields = line.split(',')
             if fields[0] in ('DOMAIN', 'DOMAIN-SUFFIX', 'IP-CIDR'):

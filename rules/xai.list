@@ -1,0 +1,5 @@
+# xAI / Grok destinations: Grok web / app, Grok CLI (grokbot / Grok Build), and xAI API / Console / Auth.
+# Rule facts only — the referencing config applies xai. Compiled into rulesets/xai.list.
+DOMAIN-SUFFIX,x.ai
+DOMAIN-SUFFIX,grok.com
+DOMAIN,grok.x.com

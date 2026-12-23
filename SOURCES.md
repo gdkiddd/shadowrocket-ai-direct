@@ -18,7 +18,7 @@ ChinaMax 是上游对大陆可直连站点的宽口径集合（约 11 万条域�
 
 ## 核心 AI
 
-按模型拆成三份清单，每份只保留需要的域名事实，不复制网页正文：`rules/gpt.list`（OpenAI / ChatGPT / Codex / Sora 与共享登录、支付、挑战资源）、`rules/claude.list`（Claude / Anthropic）、`rules/gemini.list`（Gemini / AI Studio / Antigravity / NotebookLM / Code Assist）。
+按模型拆成四份清单，每份只保留需要的域名事实，不复制网页正文：`rules/gpt.list`（OpenAI / ChatGPT / Codex / Sora 与共享登录、支付、挑战资源）、`rules/claude.list`（Claude / Anthropic）、`rules/gemini.list`（Gemini / AI Studio / Antigravity / NotebookLM / Code Assist）、`rules/xai.list`（xAI / Grok 网页与应用 / Grok CLI、grokbot 与 Grok Build / xAI API 与 Console）。
 
 - [OpenAI 官方网络建议](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps)：核心域名、登录、静态资源、挑战、部分共享第三方资源、WebSocket 与语音要求。
 - [OpenAI 官方语音地址](https://openai.com/chatgpt-voice.json)：2026-10-17 获取，IPv4 网段转换存入 `data/openai-voice-cidrs.txt`，构建时追加到 `rulesets/gpt.list`。上游会变化，版本时间和原始响应摘要见 `data/sources.json`。
@@ -39,7 +39,7 @@ ChinaMax 是上游对大陆可直连站点的宽口径集合（约 11 万条域�
 
 `data/sources.json` 保存国内域名表、国内 IP 表的固定提交和 SHA-256（两者分别对应 `data/china-domains.txt`、`data/china-ips.txt` 的原始字节）。升级时先核对上游许可证及差异，更新本地快照和摘要，再运行构建与测试。不会定时自动抓取并发布未经审查的上游变化。`rules/direct.list` 只保留上游未覆盖或项目特别需要的直连例外（如国内 AI 与微软办公），与 ChinaMax 完全重复的后缀会被删除。
 
-`rules/gpt.list`、`rules/claude.list`、`rules/gemini.list`、`rules/hongkong.list`、`rules/direct.list`、`data/base.conf`、`data/*.txt` 是可审查源文件；`kidstudio.conf`、`ai-direct.conf` 与 `rulesets/*.list` 是构建产物；`kidstudio.local.conf` / `ai-direct.local.conf` 是本机试用产物（已 `.gitignore`，不发布）。维护记录以 Git 提交和 Release 为准。
+`rules/gpt.list`、`rules/claude.list`、`rules/gemini.list`、`rules/xai.list`、`rules/hongkong.list`、`rules/direct.list`、`data/base.conf`、`data/*.txt` 是可审查源文件；`kidstudio.conf`、`ai-direct.conf` 与 `rulesets/*.list` 是构建产物；`kidstudio.local.conf` / `ai-direct.local.conf` 是本机试用产物（已 `.gitignore`，不发布）。维护记录以 Git 提交和 Release 为准。
 
 客户端侧的更新边界：规则改动只影响 `rulesets/`，在 Shadowrocket 里对当前配置点「使用配置」/重新编译即可刷新规则集，本地手选的 `固定家宽` 节点与分组设置保留；点「更新配置」会整份覆盖 `kidstudio.conf`，把本地分组和节点选择一起压平，应避免。
 
@@ -49,11 +49,12 @@ ChinaMax 是上游对大陆可直连站点的宽口径集合（约 11 万条域�
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gpt.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/claude.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gemini.list
+https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/xai.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/hongkong.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/direct-extra.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/china-domains.list
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/china-ips.list
 ```
 
-`gpt.list`、`claude.list`、`gemini.list`、`hongkong.list`、`direct-extra.list`、`china-ips.list` 为 Shadowrocket `RULE-SET` 格式，行内不带策略名；`china-domains.list` 为 `DOMAIN-SET`。策略由引用它们的配置行决定，规则集本身不含节点、订阅或凭证。刷新规则时对配置点「使用配置」（重新编译），不要点「更新配置」整文件覆盖。
+`gpt.list`、`claude.list`、`gemini.list`、`xai.list`、`hongkong.list`、`direct-extra.list`、`china-ips.list` 为 Shadowrocket `RULE-SET` 格式，行内不带策略名；`china-domains.list` 为 `DOMAIN-SET`。策略由引用它们的配置行决定，规则集本身不含节点、订阅或凭证。刷新规则时对配置点「使用配置」（重新编译），不要点「更新配置」整文件覆盖。
 

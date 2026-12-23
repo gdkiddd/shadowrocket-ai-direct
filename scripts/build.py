@@ -69,6 +69,14 @@ def build_gemini():
     return '\n'.join(dict.fromkeys(out)) + '\n'
 
 
+def build_xai():
+    out = header('xai',
+                 'xAI / Grok web, app, CLI (grokbot / Grok Build), API, Console and Auth.',
+                 'rules/xai.list')
+    out += body('rules/xai.list')
+    return '\n'.join(dict.fromkeys(out)) + '\n'
+
+
 def build_hongkong():
     out = header('hongkong',
                  'HK egress: exchanges, brokers, wallets and cross-border payments.',
@@ -105,6 +113,7 @@ def build_rulesets():
         'gpt.list': build_gpt(),
         'claude.list': build_claude(),
         'gemini.list': build_gemini(),
+        'xai.list': build_xai(),
         'hongkong.list': build_hongkong(),
         'direct-extra.list': build_direct_extra(),
         'china-domains.list': build_china_domains(),
@@ -112,16 +121,17 @@ def build_rulesets():
     }
 
 
-AI_SETS = [('gpt.list', 'GPT'), ('claude.list', 'Claude'), ('gemini.list', 'Gemini')]
+AI_SETS = [('gpt.list', 'GPT'), ('claude.list', 'Claude'),
+           ('gemini.list', 'Gemini'), ('xai.list', 'xai')]
 
 
 def inline_ai_rules(sets):
-    """Expand the three AI sets into policy-carrying rules for the local-only conf.
+    """Expand the AI sets into policy-carrying rules for the local-only conf.
 
     The thin remote config keeps RULE-SET lines; this variant exists so the
     config can be tried before the new sets are published to GitHub Raw.
     """
-    out = ['# 本机内联 AI 规则（GPT / Claude / Gemini），无需 GitHub Raw 也能分流。']
+    out = ['# 本机内联 AI 规则（GPT / Claude / Gemini / xai），无需 GitHub Raw 也能分流。']
     for name, policy in AI_SETS:
         out += ['', f'# {policy} — inline copy of rulesets/{name}']
         for entry in sets[name].splitlines():

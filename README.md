@@ -12,12 +12,13 @@
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/kidstudio.conf
 ```
 
-它引用的七个远程规则集：
+它引用的八个远程规则集：
 
 ```text
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gpt.list           # RULE-SET → GPT
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/claude.list        # RULE-SET → Claude
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gemini.list        # RULE-SET → Gemini
+https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/xai.list           # RULE-SET → xai
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/hongkong.list      # RULE-SET → 香港节点
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/direct-extra.list  # RULE-SET → DIRECT
 https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/china-domains.list # DOMAIN-SET → DIRECT
@@ -33,13 +34,14 @@ https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/c
 | ChatGPT / OpenAI / Codex / Sora，含登录、支付与挑战资源、公开的 OpenAI 语音 IP | `GPT` → `固定家宽`（在 App 内自行选择/测速家宽节点，无正则筛选） |
 | Claude 网页/应用、Anthropic API、Claude Code | `Claude` → `固定家宽` |
 | Gemini 网页、AI Studio、Gemini API/CLI、Antigravity、NotebookLM | `Gemini` → `固定家宽` |
+| xAI / Grok 网页与 App、Grok CLI（grokbot / Grok Build）、xAI API / Console | `xai` → Shadowrocket 内置 `PROXY` |
 | 香港规则集：交易所、券商、钱包、跨境支付、行情站 | `香港节点`（按节点名正则「香港」自动测速） |
 | 局域网、国内域名表、`.cn`、常见国内 AI、微软办公与更新例外 | `DIRECT` |
 | 其他目的 IP 命中中国 GeoIP | `DIRECT` |
 | 其余流量 | `🐟 漏网之鱼` → Shadowrocket 内置 `PROXY` |
 | 未被接管的普通明文 DNS（53 端口） | `REJECT` |
 
-代理分组为 `香港节点` / `固定家宽` / `GPT` / `Claude` / `Gemini` / `🐟 漏网之鱼`。**开源配置只含分组与规则，不写入任何订阅链接、节点地址、UUID 或个人 IP**。`香港节点` 用正则「香港」测速选取；`固定家宽` **不设正则**，在 Shadowrocket 里手动挑选或测速家宽节点；三个 AI 分组都是 `fallback`，优先 `固定家宽`，无可用节点时以 `REJECT` 失败关闭，当前三组都指向同一个家宽出口；`🐟 漏网之鱼` 直接使用内置 `PROXY`（首页当前选中的代理），配置内不再单独建 `PROXY` / `美国VPS` 分组。
+代理分组为 `香港节点` / `固定家宽` / `GPT` / `Claude` / `Gemini` / `xai` / `🐟 漏网之鱼`。**开源配置只含分组与规则，不写入任何订阅链接、节点地址、UUID 或个人 IP**。`香港节点` 用正则「香港」测速选取；`固定家宽` **不设正则**，在 Shadowrocket 里手动挑选或测速家宽节点；三个核心 AI 分组都是 `fallback`，优先 `固定家宽`，无可用节点时以 `REJECT` 失败关闭，当前三组都指向同一个家宽出口；`xai` 与 `🐟 漏网之鱼` 直接使用内置 `PROXY`（首页当前选中的代理），配置内不再单独建 `PROXY` / `美国VPS` 分组。
 
 国内规则来自带许可证的上游中国域名（ChinaMax）与 IP（ChinaIPs）离线快照，包含部分国际服务的直连例外；构建后发布为 `rulesets/china-domains.list`（DOMAIN-SET）与 `rulesets/china-ips.list`（RULE-SET），由主配置引用。“国内优先”并不等同于仅按域名后缀判断。GeoIP 是兜底，未知 CDN、海外托管资源仍可能走代理。Google 搜索、GitHub 等未单独列入例外的服务走默认代理；微软也没有整站全部直连。
 
@@ -49,8 +51,8 @@ https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/c
 
 | 层 | 内容 | 何时变化 |
 | --- | --- | --- |
-| `kidstudio.conf` | `[General]`、六个代理分组、局域网/明文 DNS 规则、七条远程规则集引用 | 仅当分组结构或设置需要调整时 |
-| `rulesets/*.list` | GPT、Claude、Gemini、香港节点、国内 AI 与微软例外、国内域名、国内 IP | 日常规则维护几乎都在这一层 |
+| `kidstudio.conf` | `[General]`、七个代理分组、局域网/明文 DNS 规则、八条远程规则集引用 | 仅当分组结构或设置需要调整时 |
+| `rulesets/*.list` | GPT、Claude、Gemini、xai、香港节点、国内 AI 与微软例外、国内域名、国内 IP | 日常规则维护几乎都在这一层 |
 
 **改规则只是改了规则集，不需要重下整份配置。** 在 Shadowrocket 中对这份配置点「**使用配置**」（部分版本叫「编译配置」/重新载入），让客户端重新拉取并编译规则集即可；你自己在 `固定家宽` 里手动选的节点、分组顺序、首页默认代理都会保留。
 
@@ -62,6 +64,7 @@ https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/c
 RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gpt.list,GPT
 RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/claude.list,Claude
 RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/gemini.list,Gemini
+RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/xai.list,xai
 RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/hongkong.list,香港节点
 RULE-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/direct-extra.list,DIRECT
 DOMAIN-SET,https://raw.githubusercontent.com/gdkiddd/shadowrocket-ai-direct/main/rulesets/china-domains.list,DIRECT
@@ -194,6 +197,7 @@ ai-direct.local.conf          同上的兼容别名
 rulesets/gpt.list             GPT 规则集（RULE-SET，无策略名）
 rulesets/claude.list          Claude 规则集（RULE-SET，无策略名）
 rulesets/gemini.list          Gemini 规则集（RULE-SET，无策略名）
+rulesets/xai.list             xAI / Grok 规则集（RULE-SET，无策略名）
 rulesets/hongkong.list        香港节点规则集（RULE-SET，无策略名）
 rulesets/direct-extra.list    国内 AI / 微软直连例外（RULE-SET，无策略名）
 rulesets/china-domains.list   ChinaMax 国内域名快照（DOMAIN-SET）
@@ -207,6 +211,7 @@ data/sources.json              来源版本与摘要
 rules/gpt.list                 GPT 域名（OpenAI / ChatGPT / Codex / Sora 与共享辅助域名）
 rules/claude.list              Claude / Anthropic 域名
 rules/gemini.list              Gemini / AI Studio / Antigravity / NotebookLM 域名
+rules/xai.list                 xAI / Grok / Grok CLI (grokbot / Grok Build) 域名
 rules/hongkong.list            香港节点域名（交易所 / 券商 / 钱包 / 跨境支付 / 行情）
 rules/direct.list              国内与微软直连补充
 scripts/build.py               无网络、无第三方依赖的确定性构建
