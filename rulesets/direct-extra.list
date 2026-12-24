@@ -83,5 +83,4 @@ DOMAIN,edge.microsoft.com
 # Self-hosted and local monitor services: keep direct.
 DOMAIN-SUFFIX,atveno.ai
 DOMAIN-SUFFIX,atveno.space
-DOMAIN-SUFFIX,k7pool.com
 DOMAIN,deai-x-watch.gagnerkid.workers.dev
