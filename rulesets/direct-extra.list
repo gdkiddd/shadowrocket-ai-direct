@@ -17,6 +17,10 @@ DOMAIN-SUFFIX,qwen.ai
 DOMAIN-SUFFIX,tongyi.com
 DOMAIN-SUFFIX,doubao.com
 DOMAIN-SUFFIX,volcengine.com
+DOMAIN-SUFFIX,bytevcloudcdn.com
+DOMAIN-SUFFIX,ibytedtos.com
+DOMAIN-SUFFIX,byteeffecttos.com
+DOMAIN-SUFFIX,snssdk.com
 # Domestic AI providers: web, API and known resource domains.
 DOMAIN-SUFFIX,deepseek.cn
 DOMAIN-SUFFIX,moonshot.cn
@@ -75,3 +79,8 @@ DOMAIN-SUFFIX,msftncsi.com
 DOMAIN,login.live.com
 DOMAIN,account.live.com
 DOMAIN,outlook.live.com
+DOMAIN,edge.microsoft.com
+# Self-hosted and local monitor services: keep direct.
+DOMAIN-SUFFIX,atveno.ai
+DOMAIN-SUFFIX,atveno.space
+DOMAIN,deai-x-watch.gagnerkid.workers.dev
